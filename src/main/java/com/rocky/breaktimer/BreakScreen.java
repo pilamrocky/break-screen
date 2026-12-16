@@ -48,8 +48,11 @@ public class BreakScreen extends Screen {
         graphics.pose().pushPose();
         graphics.pose().scale(scale, scale, 1.0f);
         // After scaling, coordinates are multiplied by 4, so divide our position by 4.
-        graphics.drawCenteredString(this.font, timeLeft,
-                (int) (centerX / scale), (int) ((centerY - 30) / scale), WHITE);
+        // drawCenteredString always adds a drop shadow, which looks smeared at 4x,
+        // so we center it ourselves and use drawString with shadow = false.
+        int textX = (int) (centerX / scale) - this.font.width(timeLeft) / 2;
+        int textY = (int) ((centerY - 30) / scale);
+        graphics.drawString(this.font, timeLeft, textX, textY, WHITE, false);
         graphics.pose().popPose();
 
         graphics.drawCenteredString(this.font, "Get up and move: stretch, walk around, drink some water.",
