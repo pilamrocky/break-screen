@@ -1,0 +1,13 @@
+{
+  "breaktimer.configuration.title": "Break Timer Settings",
+  "breaktimer.configuration.section.breaktimer.client.toml": "Break Timer Settings",
+  "breaktimer.configuration.section.breaktimer.client.toml.title": "Break Timer Settings",
+  "breaktimer.configuration.enabled": "Enabled",
+  "breaktimer.configuration.playMinutes": "Play Minutes",
+  "breaktimer.configuration.breakMinutes": "Break Minutes",
+  "breaktimer.configuration.countdownMode": "Countdown Mode",
+  "breaktimer.configuration.warningSeconds": "Warning Seconds",
+  "breaktimer.configuration.hudCorner": "HUD Corner",
+  "breaktimer.configuration.breakMessages": "Break Messages",
+  "breaktimer.configuration.chimeEnabled": "Chime"
+}
