@@ -1,7 +1,11 @@
 package com.rocky.breaktimer;
 
 import net.minecraft.client.Minecraft;
+import java.util.List;
+
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * The state machine and all the timing. No drawing happens here.
@@ -26,13 +30,19 @@ public class BreakTimerState {
     private static long playTicksRemaining = 0;
     /** Real-clock time (milliseconds since 1970) when the current break ends. */
     private static long breakEndsAtMillis = 0;
+    /** Has the warning chime played yet for this play session? */
+    private static boolean warningChimed = false;
+    /** Which break message to show next (an index into Config.BREAK_MESSAGES). */
+    private static int nextMessageIndex = 0;
+    /** The message picked for the current break. */
+    private static String currentMessage = Config.DEFAULT_MESSAGE;
 
     // ---- Called by ClientEvents ----
 
     /** World join: fresh play timer, no break. */
     public static void resetForNewWorld() {
         state = State.PLAYING;
-        playTicksRemaining = fullPlayTicks();
+        resetPlayTimer();
     }
 
     /** Runs once per client tick (20 times a second), paused or not. */
@@ -62,6 +72,14 @@ public class BreakTimerState {
         }
 
         playTicksRemaining--;
+
+        // Warning chime, once per session, when the countdown reaches warningSeconds.
+        // This plays in both countdown modes, even when the HUD timer is always shown.
+        long warningTicks = (long) Config.WARNING_SECONDS.get() * TICKS_PER_SECOND;
+        if (!warningChimed && playTicksRemaining <= warningTicks) {
+            warningChimed = true;
+            playChime(1.0f);
+        }
 
         if (playTicksRemaining <= 0) {
             startBreak(mc);
@@ -93,6 +111,7 @@ public class BreakTimerState {
         state = State.ON_BREAK;
         long breakMillis = (long) (Config.BREAK_MINUTES.get() * 60_000);
         breakEndsAtMillis = System.currentTimeMillis() + breakMillis;
+        currentMessage = pickNextMessage();
         mc.setScreen(new BreakScreen());
         BreakTimerMod.LOGGER.info("Break started for {} ms", breakMillis);
     }
@@ -101,7 +120,8 @@ public class BreakTimerState {
         state = State.PLAYING;
         // Reset now. The pause menu keeps the game paused, so this doesn't start
         // counting down until the player clicks "Back to Game".
-        playTicksRemaining = fullPlayTicks();
+        resetPlayTimer();
+        playChime(1.5f); // a bit higher than the warning chime
         // true = the full pause menu with all its buttons.
         mc.setScreen(new PauseScreen(true));
         BreakTimerMod.LOGGER.info("Break over");
@@ -135,6 +155,41 @@ public class BreakTimerState {
         long seconds = totalSeconds % 60;
         // %d = whole number, %02d = whole number padded to 2 digits with zeros.
         return String.format("%d:%02d", minutes, seconds);
+    }
+
+    public static String getCurrentMessage() {
+        return currentMessage;
+    }
+
+    /** Full play time again, and the warning chime can play again. */
+    private static void resetPlayTimer() {
+        playTicksRemaining = fullPlayTicks();
+        warningChimed = false;
+    }
+
+    /** Returns the next message in the list, wrapping back to the first at the end. */
+    private static String pickNextMessage() {
+        List<? extends String> messages = Config.BREAK_MESSAGES.get();
+        if (messages.isEmpty()) {
+            return Config.DEFAULT_MESSAGE;
+        }
+        // % is the remainder, same as Python. It keeps the index inside the list
+        // even if messages were removed since the last break.
+        int index = nextMessageIndex % messages.size();
+        nextMessageIndex = index + 1;
+        return messages.get(index);
+    }
+
+    /**
+     * Plays a bell. "forUI" sounds aren't placed in the world, and they play even
+     * while the game is paused (like button clicks). Pitch 1.0 is normal.
+     */
+    private static void playChime(float pitch) {
+        if (!Config.CHIME_ENABLED.get()) {
+            return;
+        }
+        Minecraft.getInstance().getSoundManager()
+                .play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, pitch));
     }
 
     private static long fullPlayTicks() {

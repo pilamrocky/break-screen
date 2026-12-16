@@ -55,7 +55,7 @@ public class BreakScreen extends Screen {
         graphics.drawString(this.font, timeLeft, textX, textY, WHITE, false);
         graphics.pose().popPose();
 
-        graphics.drawCenteredString(this.font, "Get up and move: stretch, walk around, drink some water.",
+        graphics.drawCenteredString(this.font, BreakTimerState.getCurrentMessage(),
                 centerX, centerY + 20, LIGHT_GRAY);
         graphics.drawCenteredString(this.font, "The game will pause when the break ends.",
                 centerX, centerY + 34, LIGHT_GRAY);

@@ -1,5 +1,7 @@
 package com.rocky.breaktimer;
 
+import java.util.List;
+
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -44,6 +46,21 @@ public class Config {
     public static final ModConfigSpec.EnumValue<HudCorner> HUD_CORNER = BUILDER
             .comment("Screen corner for the countdown.")
             .defineEnum("hudCorner", HudCorner.TOP_RIGHT);
+
+    public static final String DEFAULT_MESSAGE = "Get up and move: stretch, walk around, drink some water.";
+
+    // A list setting. In the in-game config screen this shows as a list with a "+"
+    // button to add a message and a button on each row to remove it.
+    // The arguments: default list, what a newly added row starts as, and a check
+    // that each entry is text. "List<? extends String>" just means "a list of Strings".
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> BREAK_MESSAGES = BUILDER
+            .comment("Messages shown on the break screen. Each break uses the next one in the list.")
+            .defineList("breakMessages", List.of(DEFAULT_MESSAGE), () -> "New message",
+                    entry -> entry instanceof String);
+
+    public static final ModConfigSpec.BooleanValue CHIME_ENABLED = BUILDER
+            .comment("Play a chime at the warning time and when the break ends.")
+            .define("chimeEnabled", true);
 
     // Package-private (no "public"): only BreakTimerMod needs it, to register the file.
     static final ModConfigSpec SPEC = BUILDER.build();
